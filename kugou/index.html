@@ -1,66 +1,448 @@
-<html>
-	<head>
-		<title>酷狗单曲解析保存</title>
-		<meta charset="utf-8" />
-		<style>
-			#form{
-				width: 100%;
-				height: 120px;
-				background-color: #eeeeee;
-				padding-top:30px;
-				font-size:17px;
-			}
-			#page1{
-				width: auto;
-				background-color: #ffeeee;
-				height: 600px;
-				}
-		</style>
-		<script>
-			function submit1(){
-				var id=$('#hash').val();
-                $("#page1").empty();
-				$("<iframe style='width: 98%;height: 98%;' src='json.php?hash="+id+"' />").appendTo($("#page1"));
-			}
-			function submit2(){
-				var aurl=encodeURIComponent($('#url').val());
-                $("#page1").empty();
-				$("<iframe style='width: 98%;height: 98%;' src='url.php?url="+aurl+"' />").appendTo($("#page1"));
-			}
-			function submit3(){
-				$("#page1").empty();
-				var aurl=$('#url1').val();
-				var i = aurl.indexOf('=');
-				var j = aurl.lastIndexOf('=');
-				var hash = aurl.substr(i+1,32);
-				var album_id = aurl.substr(j+1);
-				$("<iframe style='width: 98%;height: 98%;' src='/kugou/json.php?hash="+hash+"&album_id="+album_id+"' />").appendTo($("#page1"));
-			}
-		</script>
-		<script src="https://cdn.bootcss.com/jquery/2.2.4/jquery.min.js"></script>
-	</head>
-	<body>
-		<div id="form">
-			<form>
-				请输入酷狗音乐单曲ID：<input type="text" name="hash" id="hash"  /> 
-				<input type="button" value="确定" onclick="javascript:submit1()" />例如：936051EA140E3CFACB629D2BFAF430D7
-			</form>
-			<form>
-				请输入酷狗单曲链接：(php处理)<input type="text"  name="url" id="url" value=""/>
-				<input type="button" onclick="javascript:submit2()" value="解析"/>例如：http://www.kugou.com/song/#hash=8C743A283935FF2C1EB62A8FA855DB60&album_id=504194
-			</form>
-			<form>
-				请输入酷狗单曲链接：( j q 处理)<input type="text"  name="url1" id="url1" value=""/>
-				<input type="button" onclick="javascript:submit3()" value="解析"/>例如：http://www.kugou.com/song/#hash=8C743A283935FF2C1EB62A8FA855DB60&album_id=504194
-			</form>
-		</div>
-		<div id="page1">
-			
-		</div>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>酷狗音乐直链解析</title>
+<style>
+  :root{
+    --primary:#22c55e;
+    --primary-dark:#16a34a;
+    --accent:#3b82f6;
+    --ink:#1e293b;
+    --muted:#64748b;
+    --line:#e2e8f0;
+    --warn:#f59e0b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:linear-gradient(160deg,#f0fdf4 0%,#f8fafc 45%,#eff6ff 100%);
+    padding:0 20px 60px;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding-top:32px;}
+
+  /* ---------- 顶部导航 ---------- */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,.86);
+    backdrop-filter:saturate(180%) blur(12px);
+    -webkit-backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid rgba(226,232,240,.9);
+  }
+  .nav-in{
+    max-width:980px;margin:0 auto;padding:0 20px;
+    height:56px;display:flex;align-items:center;gap:16px;
+  }
+  .brand{
+    display:flex;align-items:center;gap:9px;
+    font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;letter-spacing:.2px;
+  }
+  .brand-mark{
+    width:26px;height:26px;border-radius:9px;flex:none;
+    display:grid;place-items:center;color:#fff;font-size:14px;
+    background:linear-gradient(135deg,var(--primary-dark),var(--primary));
+    box-shadow:0 4px 10px rgba(34,197,94,.3);
+  }
+  .nav-links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;}
+  .nav-links a{
+    padding:6px 12px;border-radius:9px;font-size:13px;font-weight:600;
+    color:var(--muted);text-decoration:none;transition:background .15s,color .15s;
+  }
+  .nav-links a:hover{background:#f1f5f9;color:var(--ink);}
+  .nav-links a.on{
+    color:#fff;background:linear-gradient(135deg,var(--primary-dark),var(--primary));
+    box-shadow:0 3px 10px rgba(34,197,94,.28);
+  }
+
+  .hero{text-align:center;margin-bottom:36px;}
+  .badge{
+    display:inline-block;padding:5px 14px;border-radius:999px;
+    background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(59,130,246,.12));
+    color:var(--primary-dark);font-size:12px;font-weight:700;letter-spacing:1.5px;
+  }
+  .hero h1{
+    margin:14px 0 8px;font-size:32px;line-height:1.25;
+    background:linear-gradient(135deg,var(--primary-dark),var(--accent));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .subtitle{margin:0;color:var(--muted);font-size:14px;}
+
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+  @media(max-width:980px){.grid{grid-template-columns:1fr 1fr;}}
+  @media(max-width:760px){.grid{grid-template-columns:1fr;}}
+
+  .card{
+    background:#fff;border-radius:18px;padding:24px;
+    border:1px solid rgba(226,232,240,.8);
+    box-shadow:0 10px 30px rgba(34,197,94,.07),0 2px 8px rgba(15,23,42,.04);
+  }
+  .card-head{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+  .icon{
+    width:40px;height:40px;flex:none;border-radius:12px;
+    display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,var(--primary),#4ade80);
+    box-shadow:0 6px 14px rgba(34,197,94,.28);
+  }
+  .icon.blue{background:linear-gradient(135deg,var(--accent),#60a5fa);box-shadow:0 6px 14px rgba(59,130,246,.26);}
+  .icon.rose{background:linear-gradient(135deg,#e11d48,#fb7185);box-shadow:0 6px 14px rgba(225,29,72,.26);}
+  .icon svg{width:20px;height:20px;}
+  .card h2{margin:0;font-size:16px;font-weight:650;}
+  .hint{margin:3px 0 0;font-size:12px;color:#94a3b8;}
+
+  label{display:block;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--muted);}
+  .row{display:flex;gap:10px;align-items:stretch;}
+  .grow{flex:1;min-width:0;}
+  input[type=text]{
+    width:100%;height:44px;padding:0 14px;font-size:14px;color:var(--ink);
+    border:1.5px solid var(--line);border-radius:11px;background:#f8fafc;
+    outline:none;transition:border-color .18s,box-shadow .18s,background .18s;
+  }
+  input[type=text]::placeholder{color:#b6c0cf;}
+  input[type=text]:focus{
+    border-color:var(--primary);background:#fff;
+    box-shadow:0 0 0 4px rgba(34,197,94,.13);
+  }
+  .btn{
+    flex:none;height:44px;padding:0 22px;border:none;border-radius:11px;
+    background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:#fff;
+    font-size:14px;font-weight:650;cursor:pointer;white-space:nowrap;
+    box-shadow:0 5px 14px rgba(34,197,94,.28);transition:transform .18s,box-shadow .18s;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 9px 20px rgba(34,197,94,.36);}
+  .btn:active{transform:translateY(0);}
+  .btn.blue{background:linear-gradient(135deg,#2563eb,var(--accent));box-shadow:0 5px 14px rgba(59,130,246,.28);}
+  .btn.blue:hover{box-shadow:0 9px 20px rgba(59,130,246,.36);}
+  .btn.rose{background:linear-gradient(135deg,#be123c,#f43f5e);box-shadow:0 5px 14px rgba(225,29,72,.28);}
+  .btn.rose:hover{box-shadow:0 9px 20px rgba(225,29,72,.36);}
+
+  .notice{
+    margin-top:16px;background:#fffbeb;border:1px solid #fde68a;border-left:4px solid var(--warn);
+    border-radius:12px;padding:14px 18px;font-size:13px;color:#92400e;line-height:1.6;
+  }
+  .notice b{color:#78350f;}
+
+  .result-card{margin-top:20px;padding:0;overflow:hidden;}
+  .result-head{
+    padding:16px 24px;border-bottom:1px solid #f1f5f9;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .result-head h2{margin:0;font-size:15px;}
+  .tag{font-size:12px;color:#94a3b8;}
+  .result-body{position:relative;min-height:420px;background:#fbfcfe;padding:0;}
+  .placeholder,.loading{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:12px;
+    color:#94a3b8;font-size:14px;text-align:center;padding:20px;
+  }
+  .placeholder svg{width:42px;height:42px;opacity:.45;}
+  .loading{background:rgba(255,255,255,.86);color:var(--primary-dark);font-weight:600;z-index:2;}
+  .spinner{width:30px;height:30px;border-radius:50%;border:3px solid rgba(34,197,94,.2);border-top-color:var(--primary);animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .inner{padding:24px;}
+  .meta{display:flex;gap:16px;align-items:center;margin-bottom:18px;}
+  .cover{width:88px;height:88px;border-radius:12px;object-fit:cover;background:#f1f5f9;flex:none;}
+  .song{font-size:20px;font-weight:700;margin:0 0 6px;}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;
+    background:rgba(34,197,94,.12);color:var(--primary-dark);}
+  .chip.grey{background:#f1f5f9;color:#64748b;}
+  .sub{font-size:13px;color:var(--muted);margin-top:6px;}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:18px;}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+  .stat .k{font-size:12px;color:#94a3b8;}
+  .stat .v{font-size:17px;font-weight:650;margin-top:4px;}
+  .stat .v.hl{color:var(--primary-dark);}
+
+  .warn{
+    background:#fffbeb;border:1px solid #fde68a;border-left:4px solid var(--warn);
+    border-radius:10px;padding:13px 16px;font-size:13px;color:#92400e;line-height:1.6;margin-bottom:18px;
+  }
+  .warn b{color:#78350f;}
+
+  .links{display:flex;flex-direction:column;gap:10px;}
+  .link{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:14px 18px;box-shadow:0 3px 10px rgba(15,23,42,.04);flex-wrap:wrap;}
+  .lvl{font-size:13px;font-weight:650;min-width:74px;}
+  .sz{font-size:12px;color:#94a3b8;min-width:86px;}
+  .dl{display:inline-block;padding:7px 16px;border-radius:8px;font-size:12px;font-weight:600;
+    color:#fff;text-decoration:none;background:linear-gradient(135deg,var(--primary-dark),var(--primary));}
+  .dl:hover{filter:brightness(1.08);}
+  .dl.alt{background:#f1f5f9;color:#64748b;}
+  .err{background:#fff;border:1px solid #fecaca;border-left:4px solid #ef4444;border-radius:10px;padding:16px 18px;color:#b91c1c;font-size:14px;}
+
+  .cands{margin-top:18px;border-top:1px solid #f1f5f9;padding-top:16px;}
+  .cands h3{font-size:13px;color:var(--muted);margin:0 0 10px;font-weight:600;}
+  .cand{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;cursor:pointer;font-size:13px;}
+  .cand:hover{background:#f1f5f9;}
+  .cand .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .cand .du{font-size:12px;color:#94a3b8;}
+
+  @media(max-width:760px){
+    body{padding:0 14px 40px;}
+    .nav-in{min-height:52px;height:auto;padding:8px 14px;gap:8px;flex-wrap:wrap;}
+    .nav-links{margin-left:0;width:100%;gap:4px;}
+    .nav-links a{padding:5px 9px;font-size:12px;}
+    .brand span.txt{display:none;}
+    .wrap{padding-top:22px;}
+    .hero h1{font-size:26px;}
+    .card{padding:20px;}
+    .inner{padding:18px;}
+    .meta{flex-direction:column;align-items:flex-start;gap:12px;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-in">
+    <a class="brand" href="/">
+      <span class="brand-mark">♪</span><span class="txt">musicdown</span>
+    </a>
+    <div class="nav-links">
+      <a href="/">首页</a>
+      <a href="/kugou/index.html" class="on">酷狗直链</a>
+      <a href="/5sing/index.html">5sing 直链</a>
+      <a href="/wy/index.html">网易云</a>
+      <a href="/flac/index.html">Hi 无损</a>
+      <a href="/referer/index.html">Referer 工具</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <div class="hero">
+    <span class="badge">KUGOU · MUSIC</span>
+    <h1>酷狗音乐直链解析</h1>
+    <p class="subtitle">输入歌名 / 分享链接 / MV 名称，获取可下载的音频与 MV 直链</p>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-head">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </div>
+        <div><h2>按歌名解析</h2><p class="hint">例如：芒种</p></div>
+      </div>
+      <label for="kw">歌名</label>
+      <div class="row">
+        <div class="grow"><input type="text" id="kw" placeholder="输入歌名" autocomplete="off"></div>
+        <button type="button" class="btn" onclick="submit1()">解析</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </div>
+        <div><h2>按分享链接解析</h2><p class="hint">例如：https://www.kugou.com/share/xxxx.html</p></div>
+      </div>
+      <label for="url1">分享链接</label>
+      <div class="row">
+        <div class="grow"><input type="text" id="url1" placeholder="粘贴酷狗分享页地址" autocomplete="off"></div>
+        <button type="button" class="btn blue" onclick="submit2()">解析</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon rose">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>
+        </div>
+        <div><h2>解析 MV</h2><p class="hint">例如：青花瓷</p></div>
+      </div>
+      <label for="mv">MV 名称</label>
+      <div class="row">
+        <div class="grow"><input type="text" id="mv" placeholder="输入 MV 名称" autocomplete="off"></div>
+        <button type="button" class="btn rose" onclick="submit3()">解析</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="notice">
+    <b>关于音质：</b>该链路提供的是<b>试听片段</b>，非整首。片段长度由歌曲自身决定（实测有 60 秒、101.6 秒等），并非固定 30 秒。
+    另外 MP3 文件头里标注的时长是<b>原曲全长</b>，属于误导信息，请以页面显示的「试听片段时长」为准。
+  </div>
+
+  <section class="card result-card">
+    <div class="result-head">
+      <h2>解析结果</h2>
+      <span class="tag">直链 / 备用链 / 片段区间</span>
+    </div>
+    <div class="result-body" id="resultBody">
+      <div class="placeholder" id="placeholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>提交后在此显示解析结果</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function fmtSize(n){
+  n=Number(n)||0;
+  if(n>=1048576) return (n/1048576).toFixed(2)+' MB';
+  if(n>=1024) return (n/1024).toFixed(1)+' KB';
+  return n+' B';
+}
+function showLoading(){
+  document.getElementById('resultBody').innerHTML=
+    '<div class="loading"><span class="spinner"></span><span>解析中…</span></div>';
+}
+function render(r){
+  var body=document.getElementById('resultBody');
+  if(r.code!==0||!r.data){
+    body.innerHTML='<div class="inner"><div class="err">解析失败：'+esc(r.message)+'</div></div>';
+    return;
+  }
+  var d=r.data;
+
+  // ---- MV 结果 ----
+  if(d.type==='mv'){
+    var mh='<div class="inner">';
+    mh+='<div class="meta">';
+    if(d.img) mh+='<img class="cover" src="'+esc(d.img)+'" alt="cover">';
+    mh+='<div><p class="song">'+esc(d.title||'未知 MV')+'</p><div class="tags">';
+    mh+='<span class="chip">MV</span>';
+    if(d.singer) mh+='<span class="chip grey">'+esc(d.singer)+'</span>';
+    if(d.duration) mh+='<span class="chip grey">'+d.duration+' s</span>';
+    mh+='</div><div class="sub">mv hash: '+esc(d.mvHash)+'</div></div></div>';
+
+    mh+='<div class="warn">⚠ '+esc(d.warning)+'</div>';
+
+    mh+='<div class="links">';
+    var qs=d.qualities||{};
+    if(!Array.isArray(qs)){ qs=Object.keys(qs).map(function(k){return qs[k];}); }
+    qs.forEach(function(q){
+      mh+='<div class="link"><span class="lvl">'+esc(q.label)+'</span>'
+        +'<span class="sz">'+fmtSize(q.filesize)+' / '+Math.round(q.bitrate/1000)+' kbps</span>'
+        +'<a class="dl" target="_blank" href="'+esc(q.url)+'">下载</a></div>';
+    });
+    if(d.mkvUrl){
+      mh+='<div class="link"><span class="lvl">MKV</span>'
+        +'<span class="sz">'+fmtSize(d.mkvBytes)+'</span>'
+        +'<a class="dl alt" target="_blank" href="'+esc(d.mkvUrl)+'">下载</a></div>';
+    }
+    mh+='</div>';
+
+    if(d.candidates&&d.candidates.length>1){
+      mh+='<div class="cands"><h3>其他 MV 结果（点击切换）</h3>';
+      d.candidates.forEach(function(c,i){
+        mh+='<div class="cand" data-mvid="'+esc(c.id)+'">'
+          +'<span class="nm">'+(i+1)+'. '+esc(c.title)+'</span>'
+          +'<span class="du">'+c.dur+'s</span></div>';
+      });
+      mh+='</div>';
+    }
+    mh+='</div>';
+    body.innerHTML=mh;
+    body.querySelectorAll('.cand').forEach(function(el){
+      el.addEventListener('click',function(){ pickMv(el.getAttribute('data-mvid')); });
+    });
+    return;
+  }
+
+  var h='<div class="inner">';
+
+  h+='<div class="meta">';
+  if(d.img) h+='<img class="cover" src="'+esc(d.img)+'" alt="cover">';
+  h+='<div><p class="song">'+esc(d.songName||'未知歌曲')+'</p><div class="tags">';
+  h+='<span class="chip">'+esc(d.bitrate)+' kbps</span>';
+  if(d.artist) h+='<span class="chip grey">'+esc(d.artist)+'</span>';
+  if(d.albumName) h+='<span class="chip grey">'+esc(d.albumName)+'</span>';
+  h+='</div><div class="sub">hash: '+esc(d.hash)+'</div></div></div>';
+
+  h+='<div class="stats">';
+  h+='<div class="stat"><div class="k">整首时长</div><div class="v">'+d.fullDuration+' s</div></div>';
+  h+='<div class="stat"><div class="k">试听片段时长</div><div class="v hl">'+d.clipDuration+' s</div></div>';
+  h+='<div class="stat"><div class="k">片段区间</div><div class="v">'+d.clipStart+' ~ '+d.clipEnd+' s</div></div>';
+  h+='<div class="stat"><div class="k">片段大小</div><div class="v">'+fmtSize(d.clipBytes)+'</div></div>';
+  h+='<div class="stat"><div class="k">占整首</div><div class="v">'+d.clipPercent+'%</div></div>';
+  h+='</div>';
+
+  h+='<div class="warn">⚠ 这是<b>试听片段</b>，取自歌曲 '+d.clipStart+'s ~ '+d.clipEnd+'s，占整首 '+d.clipPercent+'%。'
+    +'MP3 文件头标注的 '+d.fullDuration+'s 是原曲全长，属误导信息。</div>';
+
+  h+='<div class="links"><div class="link"><span class="lvl">试听直链</span>'
+    +'<span class="sz">'+fmtSize(d.clipBytes)+'</span>'
+    +'<a class="dl" target="_blank" href="'+esc(d.playUrl)+'">下载</a>';
+  if(d.backupUrl) h+='<a class="dl alt" target="_blank" href="'+esc(d.backupUrl)+'">备用</a>';
+  h+='</div></div>';
+
+  if(d.candidates&&d.candidates.length>1){
+    h+='<div class="cands"><h3>其他搜索结果（点击切换）</h3>';
+    d.candidates.forEach(function(c,i){
+      h+='<div class="cand" data-id="'+esc(c.id)+'">'
+        +'<span class="nm">'+(i+1)+'. '+esc(c.title)+'</span>'
+        +'<span class="du">'+c.dur+'s</span></div>';
+    });
+    h+='</div>';
+  }
+
+  h+='</div>';
+  body.innerHTML=h;
+
+  body.querySelectorAll('.cand').forEach(function(el){
+    el.addEventListener('click',function(){ pick(el.getAttribute('data-id')); });
+  });
+}
+function pick(id){
+  showLoading();
+  fetch('kugou.php?id='+encodeURIComponent(id))
+    .then(function(r){return r.json();})
+    .then(render)
+    .catch(function(e){render({code:-1,message:String(e)});});
+}
+function pickMv(id){
+  showLoading();
+  fetch('kugou.php?mvid='+encodeURIComponent(id))
+    .then(function(r){return r.json();})
+    .then(render)
+    .catch(function(e){render({code:-1,message:String(e)});});
+}
+function go(url){
+  showLoading();
+  fetch(url)
+    .then(function(r){return r.json();})
+    .then(render)
+    .catch(function(e){render({code:-1,message:String(e)});});
+}
+function submit1(){
+  var kw=document.getElementById('kw').value.trim();
+  if(!kw){document.getElementById('kw').focus();return;}
+  go('kugou.php?kw='+encodeURIComponent(kw));
+}
+function submit2(){
+  var u=document.getElementById('url1').value.trim();
+  if(!u){document.getElementById('url1').focus();return;}
+  go('kugou.php?url='+encodeURIComponent(u));
+}
+function submit3(){
+  var mv=document.getElementById('mv').value.trim();
+  if(!mv){document.getElementById('mv').focus();return;}
+  go('kugou.php?mv='+encodeURIComponent(mv));
+}
+document.getElementById('kw').addEventListener('keydown',function(e){if(e.key==='Enter')submit1();});
+document.getElementById('url1').addEventListener('keydown',function(e){if(e.key==='Enter')submit2();});
+document.getElementById('mv').addEventListener('keydown',function(e){if(e.key==='Enter')submit3();});
+</script>
 <script>var _hmt = _hmt || [];(function() { var hm = document.createElement("script"); hm.src = "https://hm.baidu.com/hm.js?00260854a144c6a7b7bd9e7eda7ac81b"; var s = document.getElementsByTagName("script")[0]; s.parentNode.insertBefore(hm, s);})();</script>
 <script type="text/javascript" src="https://js.users.51.la/4635071.js"></script>
 <!-- Global site tag (gtag.js) - Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=UA-34799699-2"></script>
 <script> window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'UA-34799699-2');</script>
-	</body>
+</body>
 </html>

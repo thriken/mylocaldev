@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hi 无损音乐直链解析</title>
+<style>
+  :root{
+    --primary:#6366f1;
+    --primary-dark:#4f46e5;
+    --accent:#ec4899;
+    --green:#22c55e;
+    --ink:#1e293b;
+    --muted:#64748b;
+    --line:#e2e8f0;
+    --warn:#f59e0b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 480px at 10% -8%,rgba(99,102,241,.16),transparent 60%),
+      radial-gradient(900px 420px at 90% 0%,rgba(236,72,153,.13),transparent 62%),
+      linear-gradient(165deg,#f5f7ff 0%,#f8fafc 46%,#f0fdf4 100%);
+    padding:0 20px 56px;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding-top:32px;}
+
+  /* ---------- 顶部导航 ---------- */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,.86);
+    backdrop-filter:saturate(180%) blur(12px);
+    -webkit-backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid rgba(226,232,240,.9);
+  }
+  .nav-in{
+    max-width:980px;margin:0 auto;padding:0 20px;
+    height:56px;display:flex;align-items:center;gap:16px;
+  }
+  .brand{
+    display:flex;align-items:center;gap:9px;
+    font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;letter-spacing:.2px;
+  }
+  .brand-mark{
+    width:26px;height:26px;border-radius:9px;flex:none;
+    display:grid;place-items:center;color:#fff;font-size:14px;
+    background:linear-gradient(135deg,var(--primary),var(--accent));
+    box-shadow:0 4px 10px rgba(99,102,241,.3);
+  }
+  .nav-links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;}
+  .nav-links a{
+    padding:6px 12px;border-radius:9px;font-size:13px;font-weight:600;
+    color:var(--muted);text-decoration:none;transition:background .15s,color .15s;
+  }
+  .nav-links a:hover{background:#f1f5f9;color:var(--ink);}
+  .nav-links a.on{
+    color:#fff;background:linear-gradient(135deg,var(--primary),#8b5cf6);
+    box-shadow:0 3px 10px rgba(99,102,241,.28);
+  }
+
+  .hero{text-align:center;margin-bottom:30px;}
+  .badge{
+    display:inline-block;padding:5px 14px;border-radius:999px;
+    background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(236,72,153,.12));
+    color:var(--primary-dark);font-size:12px;font-weight:700;letter-spacing:1.5px;
+  }
+  .hero h1{
+    margin:14px 0 8px;font-size:32px;line-height:1.25;
+    background:linear-gradient(135deg,var(--primary-dark),var(--accent));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .subtitle{margin:0;color:var(--muted);font-size:14px;}
+
+  /* ---------- 搜索卡片 ---------- */
+  .card{
+    background:#fff;border-radius:18px;padding:24px;
+    border:1px solid rgba(226,232,240,.8);
+    box-shadow:0 10px 30px rgba(99,102,241,.07),0 2px 8px rgba(15,23,42,.04);
+  }
+  .card-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
+  .icon{
+    width:40px;height:40px;flex:none;border-radius:12px;
+    display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,var(--primary),#818cf8);
+    box-shadow:0 6px 14px rgba(99,102,241,.28);
+  }
+  .icon.pink{background:linear-gradient(135deg,var(--accent),#f472b6);box-shadow:0 6px 14px rgba(236,72,153,.26);}
+  .icon svg{width:20px;height:20px;}
+  .card h2{margin:0;font-size:16px;font-weight:650;}
+  .hint{margin:3px 0 0;font-size:12px;color:#94a3b8;}
+
+  label{display:block;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--muted);}
+  .row{display:flex;gap:10px;align-items:stretch;}
+  .grow{flex:1;min-width:0;}
+  select,input[type=text]{
+    height:44px;padding:0 14px;font-size:14px;color:var(--ink);
+    border:1.5px solid var(--line);border-radius:11px;background:#f8fafc;
+    outline:none;transition:border-color .18s,box-shadow .18s,background .18s;font-family:inherit;
+  }
+  select{width:120px;flex:none;cursor:pointer;}
+  input[type=text]{width:100%;}
+  select:focus,input[type=text]:focus{
+    border-color:var(--primary);background:#fff;
+    box-shadow:0 0 0 4px rgba(99,102,241,.13);
+  }
+  input[type=text]::placeholder{color:#b6c0cf;}
+  .btn{
+    flex:none;height:44px;padding:0 24px;border:none;border-radius:11px;
+    background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:#fff;
+    font-size:14px;font-weight:650;cursor:pointer;white-space:nowrap;font-family:inherit;
+    box-shadow:0 5px 14px rgba(99,102,241,.28);transition:transform .18s,box-shadow .18s;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 9px 20px rgba(99,102,241,.36);}
+  .btn:active{transform:translateY(0);}
+  .btn:disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none;}
+
+  .notice{
+    margin-top:16px;background:#fffbeb;border:1px solid #fde68a;border-left:4px solid var(--warn);
+    border-radius:12px;padding:14px 18px;font-size:13px;color:#92400e;line-height:1.7;
+  }
+  .notice b{color:#78350f;}
+
+  /* ---------- 结果区 ---------- */
+  .panel{
+    margin-top:20px;background:#fff;border-radius:18px;overflow:hidden;
+    border:1px solid rgba(226,232,240,.8);
+    box-shadow:0 10px 30px rgba(99,102,241,.06),0 2px 8px rgba(15,23,42,.04);
+  }
+  .panel-head{
+    padding:16px 24px;border-bottom:1px solid #f1f5f9;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  }
+  .panel-head h2{margin:0;font-size:15px;}
+  .tag{font-size:12px;color:#94a3b8;}
+  .panel-body{padding:0;}
+  .placeholder,.loading{
+    padding:44px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    color:#94a3b8;font-size:14px;text-align:center;
+  }
+  .placeholder svg{width:42px;height:42px;opacity:.45;}
+  .loading{color:var(--primary-dark);font-weight:600;}
+  .spinner{width:30px;height:30px;border-radius:50%;border:3px solid rgba(99,102,241,.2);border-top-color:var(--primary);animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .row-item{
+    display:flex;align-items:center;gap:14px;padding:14px 24px;
+    border-bottom:1px solid #f8fafc;cursor:pointer;transition:background .15s;
+  }
+  .row-item:last-child{border-bottom:none;}
+  .row-item:hover{background:#f8fafc;}
+  .row-item.on{background:rgba(99,102,241,.06);}
+  .cover{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#f1f5f9;flex:none;}
+  .info{flex:1;min-width:0;}
+  .nm{font-size:14.5px;font-weight:650;margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sub{font-size:12px;color:#94a3b8;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+  .chip{
+    display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600;
+    background:rgba(99,102,241,.12);color:var(--primary-dark);
+  }
+  .chip.pink{background:rgba(236,72,153,.13);color:#be185d;}
+  .chip.grey{background:#f1f5f9;color:#64748b;}
+  .du{font-size:12px;color:#94a3b8;flex:none;}
+
+  .detail{padding:24px;}
+  .meta{display:flex;gap:16px;align-items:center;margin-bottom:18px;flex-wrap:wrap;}
+  .meta .cover{width:88px;height:88px;}
+  .song{font-size:19px;font-weight:700;margin:0 0 6px;}
+  .links{display:flex;flex-direction:column;gap:10px;margin-bottom:18px;}
+  .link{
+    display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:13px 16px;box-shadow:0 3px 10px rgba(15,23,42,.04);flex-wrap:wrap;
+  }
+  .lvl{font-size:13px;font-weight:650;min-width:96px;}
+  .sz{font-size:12px;color:#94a3b8;min-width:96px;}
+  .dl{
+    display:inline-block;padding:7px 16px;border-radius:8px;font-size:12px;font-weight:600;
+    color:#fff;text-decoration:none;background:linear-gradient(135deg,var(--primary-dark),var(--primary));
+  }
+  .dl:hover{filter:brightness(1.08);}
+  .dl.pink{background:linear-gradient(135deg,#be185d,var(--accent));}
+  .player{width:100%;margin-bottom:18px;border-radius:12px;}
+  .lrc{
+    background:#0f172a;color:#e2e8f0;border-radius:12px;padding:16px 18px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12.5px;line-height:1.9;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all;
+  }
+  .lrc-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin:20px 0 10px;
+  }
+  .lrc-head h2{margin:0;font-size:15px;}
+  .btn-save{
+    display:inline-flex;align-items:center;gap:6px;flex:none;
+    padding:6px 14px;border:1.5px solid var(--line);border-radius:9px;background:#f8fafc;
+    font-size:12.5px;font-weight:650;color:var(--muted);cursor:pointer;font-family:inherit;
+    transition:border-color .16s,color .16s,background .16s;
+  }
+  .btn-save:hover{border-color:var(--primary);color:var(--primary-dark);background:#fff;}
+  .btn-save svg{width:14px;height:14px;}
+  .btn-save.done{border-color:var(--green);color:#15803d;background:rgba(34,197,94,.1);}
+  .err{
+    background:#fff;border:1px solid #fecaca;border-left:4px solid #ef4444;
+    border-radius:10px;padding:15px 18px;color:#b91c1c;font-size:14px;line-height:1.7;
+  }
+  .muted{font-size:13px;color:#94a3b8;}
+
+  @media(max-width:760px){
+    body{padding:0 14px 40px;}
+    .nav-in{min-height:52px;height:auto;padding:8px 14px;gap:8px;flex-wrap:wrap;}
+    .nav-links{margin-left:0;width:100%;gap:4px;}
+    .nav-links a{padding:5px 9px;font-size:12px;}
+    .brand span.txt{display:none;}
+    .wrap{padding-top:22px;}
+    .hero h1{font-size:26px;}
+    .card{padding:20px;}
+    .row{flex-wrap:wrap;}
+    .row .grow{flex:1 1 100%;}
+    select{width:104px;}
+    .btn{padding:0 18px;}
+    .detail{padding:18px;}
+    .meta{flex-direction:column;align-items:flex-start;gap:12px;}
+    .row-item{padding:12px 18px;}
+    .lvl,.sz{min-width:auto;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-in">
+    <a class="brand" href="/">
+      <span class="brand-mark">♪</span><span class="txt">musicdown</span>
+    </a>
+    <div class="nav-links">
+      <a href="/">首页</a>
+      <a href="/kugou/index.html">酷狗直链</a>
+      <a href="/5sing/index.html">5sing 直链</a>
+      <a href="/wy/index.html">网易云</a>
+      <a href="/flac/index.html" class="on">Hi 无损</a>
+      <a href="/referer/index.html">Referer 工具</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <div class="hero">
+    <span class="badge">HI MUSIC · LOSSLESS</span>
+    <h1>Hi 无损音乐直链解析</h1>
+    <p class="subtitle">经 flac.music.hi.cn 平台搜索，取回 FLAC / Hi-Res 音频直链与歌词</p>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </div>
+      <div><h2>搜索音乐</h2><p class="hint">例如：芒种</p></div>
+    </div>
+    <label for="platform">平台</label>
+    <div class="row">
+      <select id="platform">
+        <option value="kuwo">酷我 K</option>
+        <option value="wyy">网易云 W</option>
+      </select>
+      <div class="grow"><input type="text" id="kw" placeholder="输入歌名" autocomplete="off"></div>
+      <button type="button" class="btn" id="btnSearch">搜索</button>
+    </div>
+  </section>
+
+  <div class="notice">
+    <b>关于链路：</b>本模块走第三方平台 flac.music.hi.cn。搜索结果里的每首歌都带一份<b>签名</b>，
+    取直链和取歌词都必须把这份签名原样带回去，<b>漏传就会提示「请求已过期」</b>（该报错是缺参数，不是真的过期）。
+    酷我通道当前可用；网易云通道上游暂未返回数据。
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>搜索结果</h2>
+      <span class="tag" id="listTag">点击任一歌曲解析直链</span>
+    </div>
+    <div class="panel-body" id="listBody">
+      <div class="placeholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>搜索后在此显示结果</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="detailPanel" style="display:none">
+    <div class="panel-head">
+      <h2>解析结果</h2>
+      <span class="tag" id="detailTag"></span>
+    </div>
+    <div class="panel-body" id="detailBody"></div>
+  </section>
+
+</div>
+
+<script>
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function fmtDur(sec){
+  sec=Number(sec)||0;
+  var m=Math.floor(sec/60), s=sec%60;
+  return m+':'+(s<10?'0':'')+s;
+}
+/** LRC 文件名：歌名 - 歌手.lrc（去掉系统不允许的字符） */
+function lrcFileName(it){
+  var n=(it.name||'未知歌曲')+(it.artist?(' - '+it.artist):'');
+  n=n.replace(/[\\/:*?"<>|]/g,'_').replace(/\s+/g,' ').trim();
+  return (n||'未知歌曲')+'.lrc';
+}
+/** 保存歌词为 .lrc 文件（带 BOM，Excel / 记事本打开中文不乱码） */
+function saveLrc(lyric,it,btn){
+  if(!lyric) return;
+  var blob=new Blob(['\ufeff'+lyric],{type:'text/plain;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;
+  a.download=lrcFileName(it);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+  if(btn){
+    var old=btn.getAttribute('data-label')||'保存 LRC';
+    btn.setAttribute('data-label',old);
+    btn.innerHTML=old+' ✓';
+    btn.classList.add('done');
+    setTimeout(function(){
+      btn.innerHTML=old;
+      btn.classList.remove('done');
+    },1800);
+  }
+}
+function api(action,params){
+  var q=new URLSearchParams();
+  q.set('act',action);
+  Object.keys(params||{}).forEach(function(k){ q.set(k,params[k]); });
+  return fetch('flac.php?'+q.toString())
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(j.code!==0) throw new Error(j.message||'接口返回失败');
+      return j.data;
+    });
+}
+function showListLoading(){
+  document.getElementById('listBody').innerHTML=
+    '<div class="loading"><span class="spinner"></span><span>搜索中…</span></div>';
+}
+function showDetailLoading(){
+  document.getElementById('detailPanel').style.display='';
+  document.getElementById('detailBody').innerHTML=
+    '<div class="loading"><span class="spinner"></span><span>解析中…</span></div>';
+  document.getElementById('detailPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+var state={ list:[], current:null };
+
+function renderList(data){
+  state.list=data.list||[];
+  var body=document.getElementById('listBody');
+  document.getElementById('listTag').textContent='共 '+(data.total||state.list.length)+' 条结果';
+  if(!state.list.length){
+    body.innerHTML='<div class="placeholder"><span>没有匹配到歌曲（上游返回空列表，可换个关键词重试）</span></div>';
+    return;
+  }
+  var h='';
+  state.list.forEach(function(it,i){
+    var chips='';
+    (it.minfo||[]).forEach(function(m){
+      var cls=m.label==='FLAC'?'pink':(m.label==='Hi-Res'?'':'grey');
+      chips+='<span class="chip '+cls+'">'+esc(m.label)+'</span>';
+    });
+    h+='<div class="row-item" data-i="'+i+'">';
+    if(it.pic) h+='<img class="cover" src="'+esc(it.pic)+'" alt="cover">';
+    h+='<div class="info"><p class="nm">'+esc(it.name)+(it.artist?' · '+esc(it.artist):'')+'</p>';
+    h+='<p class="sub">'+(it.albumName?esc(it.albumName):'—')+'</p>';
+    h+='<div class="tags">'+chips+'</div></div>';
+    h+='<span class="du">'+fmtDur(it.duration)+'</span>';
+    h+='</div>';
+  });
+  body.innerHTML=h;
+  body.querySelectorAll('.row-item').forEach(function(el){
+    el.addEventListener('click',function(){
+      body.querySelectorAll('.row-item').forEach(function(x){x.classList.remove('on');});
+      el.classList.add('on');
+      resolve(state.list[parseInt(el.getAttribute('data-i'),10)]);
+    });
+  });
+}
+
+function resolve(it){
+  state.current=it;
+  showDetailLoading();
+  document.getElementById('detailTag').textContent=it.name+' · '+(it.artist||'');
+
+  var jobs=(it.minfo||[]).map(function(m){
+    return api('url',{
+      platform:it.platform||document.getElementById('platform').value,
+      songid:it.id, format:m.format, bitrate:m.bitrate, time:it.time, sign:it.sign
+    }).then(function(d){ return {m:m,d:d}; }).catch(function(e){ return {m:m,err:String(e.message||e)}; });
+  });
+  var lyricJob=api('lyric',{
+    platform:it.platform||document.getElementById('platform').value,
+    songid:it.id, time:it.time, sign:it.sign
+  }).then(function(d){ return d.lyric||''; }).catch(function(){ return ''; });
+
+  Promise.all([Promise.all(jobs),lyricJob]).then(function(res){
+    renderDetail(it,res[0],res[1]);
+  });
+}
+
+function renderDetail(it,urls,lyric){
+  var ok=urls.filter(function(u){ return !u.err && u.d && u.d.url; });
+  var h='<div class="detail">';
+
+  h+='<div class="meta">';
+  if(it.pic) h+='<img class="cover" src="'+esc(it.pic)+'" alt="cover">';
+  h+='<div><p class="song">'+esc(it.name)+'</p><div class="tags">';
+  h+='<span class="chip grey">'+esc(it.artist||'未知歌手')+'</span>';
+  h+='<span class="chip grey">'+esc(it.albumName||'未知专辑')+'</span>';
+  h+='<span class="chip grey">'+fmtDur(it.duration)+'</span>';
+  h+='</div></div></div>';
+
+  if(ok.length){
+    var first=ok[0].d;
+    if(first.url){
+      h+='<audio class="player" controls preload="metadata" src="'+esc(first.url)+'"></audio>';
+      h+='<div class="muted" style="margin:-10px 0 18px;">完整时长 '+fmtDur(first.duration||it.duration)+
+         '（直链支持 Range，可拖动播放；播放器刻度以实际音频为准）</div>';
+    }
+    h+='<div class="links">';
+    ok.forEach(function(u){
+      h+='<div class="link"><span class="lvl">'+esc(u.m.label)+' · '+esc(u.m.format)+'</span>';
+      h+='<span class="sz">'+esc(u.m.size||'')+(u.d.bitrate?(' · '+u.d.bitrate+' kbps'):'')+'</span>';
+      h+='<a class="dl" target="_blank" rel="noopener" href="'+esc(u.d.url)+'">下载</a>';
+      h+='</div>';
+    });
+    h+='</div>';
+  }else{
+    h+='<div class="err">该歌曲的所有音质档位都未能取到直链。'+
+       (urls.length?('首个错误：'+esc(urls[0].err||'')):'')+'</div>';
+  }
+
+  h+='<div class="lrc-head"><h2>歌词</h2>';
+  if(lyric){
+    h+='<button type="button" class="btn-save" id="btnSaveLrc" title="保存为 '+esc(lrcFileName(it))+'">'
+      +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+      +'<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>保存 LRC</button>';
+  }
+  h+='</div>';
+  if(lyric){
+    h+='<div class="lrc">'+esc(lyric)+'</div>';
+  }else{
+    h+='<div class="muted">该歌曲暂无歌词</div>';
+  }
+  h+='</div>';
+
+  document.getElementById('detailBody').innerHTML=h;
+
+  var sv=document.getElementById('btnSaveLrc');
+  if(sv){
+    sv.addEventListener('click',function(){ saveLrc(lyric,it,this); });
+  }
+}
+
+function doSearch(){
+  var kw=document.getElementById('kw').value.trim();
+  if(!kw){ document.getElementById('kw').focus(); return; }
+  var platform=document.getElementById('platform').value;
+  showListLoading();
+  document.getElementById('detailPanel').style.display='none';
+  var q={keyword:kw,platform:platform,page:1,size:20};
+  api('search',q)
+    .then(function(d){
+      d.list=(d.list||[]).map(function(it){ it.platform=platform; return it; });
+      // 上游偶发返回空列表，空则自动重试一次
+      if(!d.list.length){
+        return api('search',q).then(function(d2){
+          d2.list=(d2.list||[]).map(function(it){ it.platform=platform; return it; });
+          renderList(d2);
+        });
+      }
+      renderList(d);
+    })
+    .catch(function(e){
+      document.getElementById('listBody').innerHTML=
+        '<div class="err">搜索失败：'+esc(String(e.message||e))+'</div>';
+    });
+}
+
+document.getElementById('btnSearch').addEventListener('click',doSearch);
+document.getElementById('kw').addEventListener('keydown',function(e){ if(e.key==='Enter') doSearch(); });
+</script>
+</body>
+</html>

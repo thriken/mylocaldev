@@ -1,73 +1,270 @@
 <!DOCTYPE html>
-<html>
-	<head>
-		<meta charset="UTF-8">
-		<title>5sing音乐解析</title>
-		<link rel="stylesheet" href="/src/css/layui.css" media="all">
-		<style>
-			#form{
-				width: 100%;
-				height: 120px;
-				background-color: #eeeeee;
-				padding-top:30px;
-				font-size:17px;
-			}
-			#page1{
-				width: auto;
-				background-color: #ffefef;
-				height: 600px;
-				}
-			#sid{width:230px;}
-            #type{width:80px;}
-            #url1{width:300px}
-		</style>
-		<script>
-			function submit1(){
-				var id=$('#sid').val();
-				var t=$('#type').val();
-        $("#page1").empty();
-				$("<iframe style='width: 98%;height: 98%;' src='json.php?id="+id+"&t="+t+"' />").appendTo($("#page1"));
-			}
-			function submit2(){
-				var surl=$('#url1').val();
-				var i = surl.indexOf(":");
-				surl = surl.substr(i+3);
-				var args = new Array();
-				args=surl.split("/");
-				var t = args[1];
-				var id = args[2].replace(".html","");
-        $("#page1").empty();
-				$("<iframe style='width: 98%;height: 98%;' src='json.php?id="+id+"&t="+t+"' />").appendTo($("#page1"));
-			}
-		</script>
-		<script src="https://cdn.bootcss.com/jquery/2.2.4/jquery.min.js"></script>
-	</head>
-	<body>
-		<div id="form1" class="layui-form">
-			<form class="layui-form-item">
-				请输入5sing音乐单曲ID：<input type="text" name="sid" id="sid"  /> 
-				<select id="type" name="type">
-					<option value="yc" selected="selected">原唱</option>
-					<option value="fc">翻唱</option>
-					<option value="bz">伴奏</option>
-				</select>
-				<input type="button" value="确定" onclick="javascript:submit1()" />例如：3712300 
-			</form>
-		</div>
-		<div id="form2">
-			<form>
-				请输入5sing音乐单曲链接：<input type="text" name="url1" id="url1"  /> 
-				<input type="button" value="确定" onclick="javascript:submit2()" />例如：http://5sing.kugou.com/yc/403341.html
-			</form>
-		</div>
-		<div id="page1">
-			
-		</div>
-		<script>var _hmt = _hmt || [];(function() { var hm = document.createElement("script"); hm.src = "https://hm.baidu.com/hm.js?00260854a144c6a7b7bd9e7eda7ac81b"; var s = document.getElementsByTagName("script")[0]; s.parentNode.insertBefore(hm, s);})();</script>
-		<script type="text/javascript" src="https://js.users.51.la/4635071.js"></script>
-		<script type="text/javascript" src="/src/layui.js"></script>
-		<!-- Global site tag (gtag.js) - Google Analytics -->
-		<script async src="https://www.googletagmanager.com/gtag/js?id=UA-34799699-2"></script>
-		<script> window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'UA-34799699-2');</script>
-	</body>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5sing 音乐解析</title>
+<style>
+  :root{
+    --primary:#6366f1;
+    --primary-dark:#4f46e5;
+    --accent:#ec4899;
+    --ink:#1e293b;
+    --muted:#64748b;
+    --line:#e2e8f0;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:linear-gradient(160deg,#eef2ff 0%,#f8fafc 45%,#fdf2f8 100%);
+    padding:0 20px 60px;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding-top:32px;}
+
+  /* ---------- 顶部导航 ---------- */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,.86);
+    backdrop-filter:saturate(180%) blur(12px);
+    -webkit-backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid rgba(226,232,240,.9);
+  }
+  .nav-in{
+    max-width:980px;margin:0 auto;padding:0 20px;
+    height:56px;display:flex;align-items:center;gap:16px;
+  }
+  .brand{
+    display:flex;align-items:center;gap:9px;
+    font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;letter-spacing:.2px;
+  }
+  .brand-mark{
+    width:26px;height:26px;border-radius:9px;flex:none;
+    display:grid;place-items:center;color:#fff;font-size:14px;
+    background:linear-gradient(135deg,var(--primary-dark),var(--primary));
+    box-shadow:0 4px 10px rgba(99,102,241,.3);
+  }
+  .nav-links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;}
+  .nav-links a{
+    padding:6px 12px;border-radius:9px;font-size:13px;font-weight:600;
+    color:var(--muted);text-decoration:none;transition:background .15s,color .15s;
+  }
+  .nav-links a:hover{background:#f1f5f9;color:var(--ink);}
+  .nav-links a.on{
+    color:#fff;background:linear-gradient(135deg,var(--primary-dark),var(--primary));
+    box-shadow:0 3px 10px rgba(99,102,241,.28);
+  }
+
+  .hero{text-align:center;margin-bottom:36px;}
+  .badge{
+    display:inline-block;padding:5px 14px;border-radius:999px;
+    background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(236,72,153,.12));
+    color:var(--primary-dark);font-size:12px;font-weight:700;letter-spacing:1.5px;
+  }
+  .hero h1{
+    margin:14px 0 8px;font-size:32px;line-height:1.25;
+    background:linear-gradient(135deg,var(--primary),var(--accent));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .subtitle{margin:0;color:var(--muted);font-size:14px;}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media(max-width:760px){.grid{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--card);border-radius:18px;padding:24px;
+    border:1px solid rgba(226,232,240,.8);
+    box-shadow:0 10px 30px rgba(99,102,241,.08),0 2px 8px rgba(15,23,42,.04);
+  }
+  .card-head{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+  .icon{
+    width:40px;height:40px;flex:none;border-radius:12px;
+    display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,var(--primary),#818cf8);
+    box-shadow:0 6px 14px rgba(99,102,241,.28);
+  }
+  .icon.pink{background:linear-gradient(135deg,var(--accent),#f472b6);box-shadow:0 6px 14px rgba(236,72,153,.26);}
+  .icon svg{width:20px;height:20px;}
+  .card h2{margin:0;font-size:16px;font-weight:650;}
+  .hint{margin:3px 0 0;font-size:12px;color:#94a3b8;}
+
+  label{display:block;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--muted);}
+  .row{display:flex;gap:10px;align-items:stretch;}
+  .grow{flex:1;min-width:0;}
+  input[type=text],select{
+    width:100%;height:44px;padding:0 14px;font-size:14px;color:var(--ink);
+    border:1.5px solid var(--line);border-radius:11px;background:#f8fafc;
+    outline:none;transition:border-color .18s,box-shadow .18s,background .18s;
+  }
+  input[type=text]::placeholder{color:#b6c0cf;}
+  input[type=text]:focus,select:focus{
+    border-color:var(--primary);background:#fff;
+    box-shadow:0 0 0 4px rgba(99,102,241,.12);
+  }
+  select{
+    appearance:none;-webkit-appearance:none;width:92px;flex:none;cursor:pointer;
+    padding-right:32px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center;
+  }
+  .btn{
+    flex:none;height:44px;padding:0 22px;border:none;border-radius:11px;
+    background:linear-gradient(135deg,var(--primary),#8b5cf6);color:#fff;
+    font-size:14px;font-weight:650;cursor:pointer;white-space:nowrap;
+    box-shadow:0 5px 14px rgba(99,102,241,.28);transition:transform .18s,box-shadow .18s;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 9px 20px rgba(99,102,241,.36);}
+  .btn:active{transform:translateY(0);box-shadow:0 3px 10px rgba(99,102,241,.3);}
+  .btn.pink{background:linear-gradient(135deg,var(--accent),#f472b6);box-shadow:0 5px 14px rgba(236,72,153,.28);}
+  .btn.pink:hover{box-shadow:0 9px 20px rgba(236,72,153,.36);}
+
+  .result-card{margin-top:20px;padding:0;overflow:hidden;}
+  .result-head{
+    padding:16px 24px;border-bottom:1px solid #f1f5f9;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .result-head h2{margin:0;font-size:15px;}
+  .tag{font-size:12px;color:#94a3b8;}
+  .result-body{position:relative;min-height:420px;background:#fbfcfe;}
+  .result-frame{width:100%;height:520px;border:0;display:block;}
+  .placeholder,.loading{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:12px;
+    color:#94a3b8;font-size:14px;text-align:center;padding:20px;
+  }
+  .placeholder svg{width:42px;height:42px;opacity:.45;}
+  .loading{background:rgba(255,255,255,.86);color:var(--primary);z-index:2;font-weight:600;}
+  .spinner{
+    width:30px;height:30px;border-radius:50%;
+    border:3px solid rgba(99,102,241,.18);border-top-color:var(--primary);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  @media(max-width:760px){
+    body{padding:0 14px 40px;}
+    .nav-in{min-height:52px;height:auto;padding:8px 14px;gap:8px;flex-wrap:wrap;}
+    .nav-links{margin-left:0;width:100%;gap:4px;}
+    .nav-links a{padding:5px 9px;font-size:12px;}
+    .brand span.txt{display:none;}
+    .wrap{padding-top:22px;}
+    .hero h1{font-size:26px;}
+    .card{padding:20px;}
+    .result-frame{height:560px;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-in">
+    <a class="brand" href="/">
+      <span class="brand-mark">♪</span><span class="txt">musicdown</span>
+    </a>
+    <div class="nav-links">
+      <a href="/">首页</a>
+      <a href="/kugou/index.html">酷狗直链</a>
+      <a href="/5sing/index.html" class="on">5sing 直链</a>
+      <a href="/wy/index.html">网易云</a>
+      <a href="/flac/index.html">Hi 无损</a>
+      <a href="/referer/index.html">Referer 工具</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <div class="hero">
+    <span class="badge">5SING · MUSIC</span>
+    <h1>5sing 音乐直链解析</h1>
+    <p class="subtitle">输入歌曲 ID 或粘贴歌曲链接，一键获取高品质 MP3 直链</p>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-head">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div><h2>按歌曲 ID 解析</h2><p class="hint">例如：1643163</p></div>
+      </div>
+      <label for="sid">歌曲 ID</label>
+      <div class="row">
+        <div class="grow"><input type="text" id="sid" placeholder="输入数字 ID" autocomplete="off"></div>
+        <select id="type" aria-label="歌曲类型">
+          <option value="yc" selected>原创</option>
+          <option value="fc">翻唱</option>
+          <option value="bz">伴奏</option>
+        </select>
+        <button type="button" class="btn" onclick="submit1()">解析</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon pink">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </div>
+        <div><h2>按歌曲链接解析</h2><p class="hint">例如：https://5sing.kugou.com/yc/403341.html</p></div>
+      </div>
+      <label for="url1">歌曲链接</label>
+      <div class="row">
+        <div class="grow"><input type="text" id="url1" placeholder="粘贴 5sing 歌曲页链接" autocomplete="off"></div>
+        <button type="button" class="btn pink" onclick="submit2()">解析</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card result-card">
+    <div class="result-head">
+      <h2>解析结果</h2>
+      <span class="tag">直链 / 备用链 / 文件大小</span>
+    </div>
+    <div class="result-body" id="resultBody">
+      <div class="placeholder" id="placeholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>提交后在此显示解析结果</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+function loadResult(src){
+  var body=document.getElementById('resultBody');
+  body.innerHTML='<div class="loading" id="loading"><span class="spinner"></span><span>解析中…</span></div>';
+  var frame=document.createElement('iframe');
+  frame.className='result-frame';
+  frame.title='解析结果';
+  frame.onload=function(){
+    var l=document.getElementById('loading');
+    if(l) l.parentNode.removeChild(l);
+  };
+  frame.src=src;
+  body.appendChild(frame);
+}
+function submit1(){
+  var id=document.getElementById('sid').value.trim();
+  var t=document.getElementById('type').value;
+  if(!id){document.getElementById('sid').focus();return;}
+  loadResult('5sing.php?id='+encodeURIComponent(id)+'&t='+encodeURIComponent(t)+'&format=html');
+}
+function submit2(){
+  var url=document.getElementById('url1').value.trim();
+  if(!url){document.getElementById('url1').focus();return;}
+  loadResult('5sing.php?url='+encodeURIComponent(url)+'&format=html');
+}
+document.getElementById('sid').addEventListener('keydown',function(e){if(e.key==='Enter')submit1();});
+document.getElementById('url1').addEventListener('keydown',function(e){if(e.key==='Enter')submit2();});
+</script>
+<script>var _hmt = _hmt || [];(function() { var hm = document.createElement("script"); hm.src = "https://hm.baidu.com/hm.js?00260854a144c6a7b7bd9e7eda7ac81b"; var s = document.getElementsByTagName("script")[0]; s.parentNode.insertBefore(hm, s);})();</script>
+<script type="text/javascript" src="https://js.users.51.la/4635071.js"></script>
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-34799699-2"></script>
+<script> window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'UA-34799699-2');</script>
+</body>
 </html>

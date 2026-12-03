@@ -1,27 +1,344 @@
 <!DOCTYPE html>
-<html lang="zh-cn">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <title>Title</title>
-    <link rel="stylesheet" href="/src/css/layui.css" media="all">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>musicdown · 音乐直链解析</title>
+<style>
+  :root{
+    --primary:#6366f1;
+    --primary-dark:#4f46e5;
+    --accent:#ec4899;
+    --green:#22c55e;
+    --ink:#1e293b;
+    --muted:#64748b;
+    --line:#e2e8f0;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 500px at 12% -8%,rgba(99,102,241,.16),transparent 60%),
+      radial-gradient(1000px 460px at 88% 0%,rgba(236,72,153,.13),transparent 62%),
+      linear-gradient(165deg,#f5f7ff 0%,#f8fafc 46%,#f0fdf4 100%);
+    padding:0 20px 56px;
+  }
+  .wrap{max-width:980px;margin:0 auto;}
+
+  /* ---------- 顶部导航 ---------- */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,.86);
+    backdrop-filter:saturate(180%) blur(12px);
+    -webkit-backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid rgba(226,232,240,.9);
+  }
+  .nav-in{
+    max-width:980px;margin:0 auto;padding:0 20px;
+    height:56px;display:flex;align-items:center;gap:16px;
+  }
+  .brand{
+    display:flex;align-items:center;gap:9px;
+    font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;letter-spacing:.2px;
+  }
+  .brand-mark{
+    width:26px;height:26px;border-radius:9px;flex:none;
+    display:grid;place-items:center;color:#fff;font-size:14px;
+    background:linear-gradient(135deg,var(--primary),var(--accent));
+    box-shadow:0 4px 10px rgba(99,102,241,.3);
+  }
+  .nav-links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;}
+  .nav-links a{
+    padding:6px 12px;border-radius:9px;font-size:13px;font-weight:600;
+    color:var(--muted);text-decoration:none;transition:background .15s,color .15s;
+  }
+  .nav-links a:hover{background:#f1f5f9;color:var(--ink);}
+  .nav-links a.on{
+    color:#fff;background:linear-gradient(135deg,var(--primary),#8b5cf6);
+    box-shadow:0 3px 10px rgba(99,102,241,.28);
+  }
+
+  /* ---------- 首屏 ---------- */
+  .hero{text-align:center;padding:52px 0 34px;}
+  .badge{
+    display:inline-block;padding:5px 14px;border-radius:999px;
+    background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(236,72,153,.12));
+    color:var(--primary-dark);font-size:12px;font-weight:700;letter-spacing:1.5px;
+  }
+  .hero h1{
+    margin:14px 0 10px;font-size:34px;line-height:1.25;
+    background:linear-gradient(135deg,var(--primary-dark),var(--accent));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .subtitle{margin:0 auto;max-width:620px;color:var(--muted);font-size:14px;line-height:1.7;}
+
+  /* ---------- 模块卡片 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;}
+  /* 首卡跨两列，5 张卡片排成 2+2+1 之外更均衡的 1+2+2 */
+  .grid .card:first-child{grid-column:1 / -1;}
+  .grid .card:first-child .desc{max-width:640px;}
+  @media(max-width:700px){
+    .grid{grid-template-columns:1fr;}
+    .grid .card:first-child{grid-column:auto;}
+  }
+  .card{
+    background:#fff;border-radius:18px;padding:24px;
+    border:1px solid rgba(226,232,240,.8);
+    box-shadow:0 10px 30px rgba(99,102,241,.07),0 2px 8px rgba(15,23,42,.04);
+    display:flex;flex-direction:column;
+    transition:transform .18s,box-shadow .18s;
+  }
+  .card:hover{transform:translateY(-3px);box-shadow:0 16px 38px rgba(99,102,241,.13),0 3px 10px rgba(15,23,42,.05);}
+  .card-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+  .icon{
+    width:42px;height:42px;flex:none;border-radius:13px;
+    display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,var(--primary),#818cf8);
+    box-shadow:0 6px 14px rgba(99,102,241,.28);
+  }
+  .icon.green{background:linear-gradient(135deg,#16a34a,#4ade80);box-shadow:0 6px 14px rgba(34,197,94,.28);}
+  .icon.pink{background:linear-gradient(135deg,var(--accent),#f472b6);box-shadow:0 6px 14px rgba(236,72,153,.26);}
+  .icon.amber{background:linear-gradient(135deg,#d97706,#fbbf24);box-shadow:0 6px 14px rgba(217,119,6,.26);}
+  .icon.slate{background:linear-gradient(135deg,#334155,#64748b);box-shadow:0 6px 14px rgba(51,65,85,.26);}
+  .icon svg{width:21px;height:21px;}
+  .card h2{margin:0;font-size:16px;font-weight:650;}
+  .hint{margin:3px 0 0;font-size:12px;color:#94a3b8;}
+  .desc{margin:0 0 16px;font-size:13px;color:var(--muted);line-height:1.75;flex:1;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
+  .chip{
+    display:inline-block;padding:3px 10px;border-radius:999px;
+    font-size:11.5px;font-weight:600;background:#f1f5f9;color:#64748b;
+  }
+  .chip.ok{background:rgba(34,197,94,.13);color:#15803d;}
+  .chip.warn{background:rgba(245,158,11,.15);color:#b45309;}
+  .enter{
+    display:inline-flex;align-items:center;gap:7px;align-self:flex-start;
+    padding:9px 18px;border-radius:11px;font-size:13.5px;font-weight:650;
+    color:#fff;text-decoration:none;
+    background:linear-gradient(135deg,var(--primary-dark),var(--primary));
+    box-shadow:0 5px 14px rgba(99,102,241,.26);transition:filter .16s,transform .16s;
+  }
+  .enter:hover{filter:brightness(1.07);transform:translateY(-1px);}
+  .enter.green{background:linear-gradient(135deg,#15803d,var(--green));box-shadow:0 5px 14px rgba(34,197,94,.26);}
+  .enter.pink{background:linear-gradient(135deg,#be185d,var(--accent));box-shadow:0 5px 14px rgba(236,72,153,.26);}
+  .enter.amber{background:linear-gradient(135deg,#b45309,#f59e0b);box-shadow:0 5px 14px rgba(217,119,6,.26);}
+  .enter.slate{background:linear-gradient(135deg,#1e293b,#475569);box-shadow:0 5px 14px rgba(51,65,85,.26);}
+  .enter svg{width:15px;height:15px;}
+
+  /* ---------- 状态表 ---------- */
+  .status-card{
+    margin-top:22px;background:#fff;border-radius:18px;padding:24px;
+    border:1px solid rgba(226,232,240,.8);
+    box-shadow:0 10px 30px rgba(99,102,241,.06),0 2px 8px rgba(15,23,42,.04);
+  }
+  .status-card h2{margin:0 0 4px;font-size:15px;font-weight:650;}
+  .status-card .sub{margin:0 0 16px;font-size:12.5px;color:#94a3b8;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #f1f5f9;}
+  th{font-size:12px;color:#94a3b8;font-weight:600;}
+  td code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;background:#f8fafc;border:1px solid var(--line);
+    border-radius:6px;padding:1px 6px;color:#475569;
+  }
+  tr:last-child td{border-bottom:none;}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;}
+  .dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.16);}
+  .dot.off{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.16);}
+
+  footer{
+    margin-top:26px;text-align:center;
+    font-size:12px;color:#94a3b8;line-height:1.8;
+  }
+  footer a{color:var(--primary-dark);text-decoration:none;font-weight:600;}
+  footer a:hover{text-decoration:underline;}
+
+  @media(max-width:760px){
+    body{padding:0 14px 40px;}
+    .nav-in{min-height:52px;height:auto;padding:8px 14px;gap:8px;flex-wrap:wrap;}
+    .nav-links{margin-left:0;width:100%;gap:4px;}
+    .nav-links a{padding:5px 9px;font-size:12px;}
+    .brand span.txt{display:none;}
+    .hero{padding:36px 0 26px;}
+    .hero h1{font-size:26px;}
+    .card,.status-card{padding:20px;}
+  }
+</style>
 </head>
 <body>
-<div class="layui-form">
-    <!--
-本项目是一个音乐解析项目，主要用于获取歌曲真实链接和歌词
-    子页导航-->
-    <div class="layui-form-item">
-        <div class="layui-input-block">
-            <ul class="layui-nav layui-nav-tree" lay-filter="test">
-                <li class="layui-nav-item">
-                    <a href="index.html">首页</a>
-                </li>
-                <li class="layui-nav-item">
-                    <a href="flac.music.hi.cn.html">flac.music.hi.cn</a>
-                </li>
-            </ul>
-        </div>
+
+<nav class="nav">
+  <div class="nav-in">
+    <a class="brand" href="/">
+      <span class="brand-mark">♪</span><span class="txt">musicdown</span>
+    </a>
+    <div class="nav-links">
+      <a href="/" class="on">首页</a>
+      <a href="/kugou/index.html">酷狗直链</a>
+      <a href="/5sing/index.html">5sing 直链</a>
+      <a href="/wy/index.html">网易云</a>
+      <a href="/flac/index.html">Hi 无损</a>
+      <a href="/referer/index.html">Referer 工具</a>
     </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <div class="hero">
+    <span class="badge">MUSIC · DIRECT LINK</span>
+    <h1>音乐直链解析工具集</h1>
+    <p class="subtitle">逆向网页试听链路，自行计算接口签名换取可下载直链；另附第三方 Hi 无损平台代理。全部工具本地部署，浏览器直达。</p>
+  </div>
+
+  <div class="grid">
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div><h2>酷狗直链解析</h2><p class="hint">kugou · 试听片段 + MV</p></div>
+      </div>
+      <p class="desc">按歌名或分享链接换音频直链，并给出片段在原曲中的真实区间与占比；另可解析 MV，换出四档清晰度 mp4 与 mkv。</p>
+      <div class="chips">
+        <span class="chip ok">songinfo 签名</span>
+        <span class="chip ok">免 Cookie</span>
+        <span class="chip">试听片段区间</span>
+        <span class="chip">MV 四档画质</span>
+      </div>
+      <a class="enter green" href="/kugou/index.html">
+        打开解析
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+      </a>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div><h2>5sing 直链解析</h2><p class="hint">5sing · 原创 / 翻唱 / 伴奏</p></div>
+      </div>
+      <p class="desc">按歌曲 ID 或歌曲页链接换直链，返回超高音、高音、标清三档整首 mp4，每档附带备用直链，主接口不可用时自动回落。</p>
+      <div class="chips">
+        <span class="chip ok">签名接口</span>
+        <span class="chip ok">备用接口回落</span>
+        <span class="chip">整首三档音质</span>
+        <span class="chip">备用直链</span>
+      </div>
+      <a class="enter" href="/5sing/index.html">
+        打开解析
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+      </a>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon pink">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
+        </div>
+        <div><h2>Referer 绕过工具</h2><p class="hint">referer · 防盗链</p></div>
+      </div>
+      <p class="desc">伪造 HTTP Referer 请求头绕过跨域防盗链下载。附带客户端伪造与服务端验证两个对照脚本，可直接观察 Referer 是否送达。</p>
+      <div class="chips">
+        <span class="chip ok">socket 原生请求</span>
+        <span class="chip">302 转向跟随</span>
+        <span class="chip">强制下载</span>
+      </div>
+      <a class="enter pink" href="/referer/1.php">
+        打开工具
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+      </a>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon slate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
+        <div><h2>网易云音乐解析</h2><p class="hint">netease · 信息 / 歌词 / 播放</p></div>
+      </div>
+      <p class="desc">按单曲 ID 一页内完成歌曲信息、歌词、在线播放与下载，不跳转任何子页面。播放走同源模拟外链，由服务端转发音频流，进度可拖动。</p>
+      <div class="chips">
+        <span class="chip ok">PHP 8 兼容</span>
+        <span class="chip ok">在线播放</span>
+        <span class="chip">歌词时间轴</span>
+        <span class="chip">直链下载</span>
+      </div>
+      <a class="enter slate" href="/wy/index.html">
+        打开解析
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+      </a>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="icon amber">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div><h2>Hi 无损音乐下载</h2><p class="hint">flac.music.hi.cn · FLAC / Hi-Res</p></div>
+      </div>
+      <p class="desc">经第三方平台 flac.music.hi.cn 搜索，取回 FLAC 无损与 Hi-Res 高清音频直链，并同步拿回 LRC 歌词。签名由平台签发，本地只做中转透传。</p>
+      <div class="chips">
+        <span class="chip ok">FLAC 无损</span>
+        <span class="chip ok">Hi-Res 320k</span>
+        <span class="chip">在线试听</span>
+        <span class="chip">LRC 歌词</span>
+      </div>
+      <a class="enter amber" href="/flac/index.html">
+        打开解析
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+      </a>
+    </section>
+
+  </div>
+
+  <section class="status-card">
+    <h2>模块状态</h2>
+    <p class="sub">各模块当前可用性一览</p>
+    <table>
+      <thead>
+        <tr><th>模块</th><th>入口</th><th>状态</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>酷狗直链解析</td>
+          <td><code>/kugou/index.html</code></td>
+          <td><span class="dot on"></span>可用 · 试听片段 / MV</td>
+        </tr>
+        <tr>
+          <td>5sing 直链解析</td>
+          <td><code>/5sing/index.html</code></td>
+          <td><span class="dot on"></span>可用 · 整首三档</td>
+        </tr>
+        <tr>
+          <td>Referer 绕过工具</td>
+          <td><code>/referer/file.php</code></td>
+          <td><span class="dot on"></span>可用</td>
+        </tr>
+        <tr>
+          <td>网易云解析</td>
+          <td><code>/wy/index.html</code></td>
+          <td><span class="dot on"></span>可用 · 信息 / 歌词 / 播放 / 下载</td>
+        </tr>
+        <tr>
+          <td>Hi 无损解析</td>
+          <td><code>/flac/index.html</code></td>
+          <td><span class="dot on"></span>可用 · 搜索 / FLAC 直链 / 歌词</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    musicdown · 全部工具本地运行，仅供学习逆向分析与技术研究<br>
+    接口抓包文档：<a href="/README.md">README.md</a>　·　下载内容版权归属原权利人，请勿用于商业用途
+  </footer>
+
 </div>
+
 </body>
 </html>
