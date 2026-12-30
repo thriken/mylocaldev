@@ -182,6 +182,12 @@
   }
   .dl:hover{filter:brightness(1.08);}
   .dl.pink{background:linear-gradient(135deg,#be185d,var(--accent));}
+  .dl.alt{background:#f1f5f9;color:#64748b;}
+  .warn{
+    background:#fffbeb;border:1px solid #fde68a;border-left:4px solid var(--warn);
+    border-radius:10px;padding:12px 16px;font-size:13px;color:#92400e;
+    line-height:1.7;margin-bottom:12px;
+  }
   .player{width:100%;margin-bottom:18px;border-radius:12px;}
   .lrc{
     background:#0f172a;color:#e2e8f0;border-radius:12px;padding:16px 18px;
@@ -264,8 +270,10 @@
     <label for="platform">平台</label>
     <div class="row">
       <select id="platform">
-        <option value="kuwo">酷我 K</option>
-        <option value="wyy">网易云 W</option>
+        <option value="myhkw:kw">A</option>
+        <option value="myhkw:wy">B</option>
+        <option value="kuwo">K</option>
+        <option value="quark">夸克</option>
       </select>
       <div class="grow"><input type="text" id="kw" placeholder="输入歌名" autocomplete="off"></div>
       <button type="button" class="btn" id="btnSearch">搜索</button>
@@ -273,9 +281,7 @@
   </section>
 
   <div class="notice">
-    <b>关于链路：</b>本模块走第三方平台 flac.music.hi.cn。搜索结果里的每首歌都带一份<b>签名</b>，
-    取直链和取歌词都必须把这份签名原样带回去，<b>漏传就会提示「请求已过期」</b>（该报错是缺参数，不是真的过期）。
-    酷我通道当前可用；网易云通道上游暂未返回数据。
+    <b>关于链路：</b>本模块走第三方平台 flac.music.hi.cn，与上游平台下拉一致
   </div>
 
   <section class="panel">
@@ -380,12 +386,14 @@ function renderList(data){
       var cls=m.label==='FLAC'?'pink':(m.label==='Hi-Res'?'':'grey');
       chips+='<span class="chip '+cls+'">'+esc(m.label)+'</span>';
     });
+    if(it.platform==='quark') chips+='<span class="chip pink">夸克网盘</span>';
     h+='<div class="row-item" data-i="'+i+'">';
     if(it.pic) h+='<img class="cover" src="'+esc(it.pic)+'" alt="cover">';
     h+='<div class="info"><p class="nm">'+esc(it.name)+(it.artist?' · '+esc(it.artist):'')+'</p>';
     h+='<p class="sub">'+(it.albumName?esc(it.albumName):'—')+'</p>';
     h+='<div class="tags">'+chips+'</div></div>';
-    h+='<span class="du">'+fmtDur(it.duration)+'</span>';
+    // A/B 平台上游不返回时长， duration=0 时不显示
+    if(it.duration>0) h+='<span class="du">'+fmtDur(it.duration)+'</span>';
     h+='</div>';
   });
   body.innerHTML=h;
@@ -403,15 +411,24 @@ function resolve(it){
   showDetailLoading();
   document.getElementById('detailTag').textContent=it.name+' · '+(it.artist||'');
 
+  var p=it.platform||document.getElementById('platform').value;
+  var sid=it.media_id||it.id;
+
+  // 夸克不提供音频直链，走网盘分享链接
+  if(p==='quark'){
+    api('share',{platform:p,songid:sid,time:it.time,sign:it.sign})
+      .then(function(d){ renderShare(it,d); })
+      .catch(function(e){ renderShareErr(it,String(e.message||e)); });
+    return;
+  }
+
   var jobs=(it.minfo||[]).map(function(m){
     return api('url',{
-      platform:it.platform||document.getElementById('platform').value,
-      songid:it.id, format:m.format, bitrate:m.bitrate, time:it.time, sign:it.sign
+      platform:p, songid:sid, format:m.format, bitrate:m.bitrate, time:it.time, sign:it.sign
     }).then(function(d){ return {m:m,d:d}; }).catch(function(e){ return {m:m,err:String(e.message||e)}; });
   });
   var lyricJob=api('lyric',{
-    platform:it.platform||document.getElementById('platform').value,
-    songid:it.id, time:it.time, sign:it.sign
+    platform:p, songid:sid, time:it.time, sign:it.sign
   }).then(function(d){ return d.lyric||''; }).catch(function(){ return ''; });
 
   Promise.all([Promise.all(jobs),lyricJob]).then(function(res){
@@ -419,8 +436,48 @@ function resolve(it){
   });
 }
 
+function renderShare(it,d){
+  var h='<div class="detail">';
+  h+='<div class="meta">';
+  if(it.pic) h+='<img class="cover" src="'+esc(it.pic)+'" alt="cover">';
+  h+='<div><p class="song">'+esc(it.name)+'</p><div class="tags">';
+  h+='<span class="chip grey">'+esc(it.artist||'未知歌手')+'</span>';
+  h+='<span class="chip pink">夸克网盘</span>';
+  h+='</div></div></div>';
+  h+='<div class="links"><div class="link"><span class="lvl">夸克分享</span>';
+  h+='<span class="sz">'+(d.passcode?('提取码 '+esc(d.passcode)):'无需提取码')+'</span>';
+  h+='<a class="dl pink" target="_blank" rel="noopener" href="'+esc(d.url)+'">打开网盘</a></div></div>';
+  h+='<div class="muted">'+esc(d.url)+'</div>';
+  h+='<div class="lrc-head"><h2>歌词</h2></div>';
+  h+='<div class="muted">夸克曲库暂不提供歌词</div>';
+  h+='</div>';
+  document.getElementById('detailBody').innerHTML=h;
+}
+
+function renderShareErr(it,msg){
+  document.getElementById('detailBody').innerHTML=
+    '<div class="detail"><div class="err">获取夸克分享失败：'+esc(msg)+'</div></div>';
+}
+
+/** 上游偶发串歌/降级：检查直链是否与当前歌曲一致 */
+function linkIssue(u,it){
+  var sid=it.media_id||it.id;
+  if(u.d.songid && String(u.d.songid)!==String(sid) && String(u.d.songid)!==String(it.id)){
+    return '上游返回了其他歌曲（songid '+u.d.songid+'）';
+  }
+  if(it.duration>0 && u.d.duration>0 && Math.abs(u.d.duration-it.duration)>30){
+    return '返回时长 '+u.d.duration+'s 与歌曲 '+it.duration+'s 不符';
+  }
+  return '';
+}
+
 function renderDetail(it,urls,lyric){
   var ok=urls.filter(function(u){ return !u.err && u.d && u.d.url; });
+  var good=[], bad=[];
+  ok.forEach(function(u){
+    var issue=linkIssue(u,it);
+    if(issue) bad.push({u:u,issue:issue}); else good.push(u);
+  });
   var h='<div class="detail">';
 
   h+='<div class="meta">';
@@ -428,25 +485,30 @@ function renderDetail(it,urls,lyric){
   h+='<div><p class="song">'+esc(it.name)+'</p><div class="tags">';
   h+='<span class="chip grey">'+esc(it.artist||'未知歌手')+'</span>';
   h+='<span class="chip grey">'+esc(it.albumName||'未知专辑')+'</span>';
-  h+='<span class="chip grey">'+fmtDur(it.duration)+'</span>';
+  if(it.duration>0) h+='<span class="chip grey">'+fmtDur(it.duration)+'</span>';
   h+='</div></div></div>';
 
-  if(ok.length){
-    var first=ok[0].d;
-    if(first.url){
-      h+='<audio class="player" controls preload="metadata" src="'+esc(first.url)+'"></audio>';
-      h+='<div class="muted" style="margin:-10px 0 18px;">完整时长 '+fmtDur(first.duration||it.duration)+
-         '（直链支持 Range，可拖动播放；播放器刻度以实际音频为准）</div>';
-    }
+  if(good.length){
+    var first=good[0].d;
+    var dur=it.duration||first.duration;
+    h+='<audio class="player" controls preload="metadata" src="'+esc(first.url)+'"></audio>';
+    h+='<div class="muted" style="margin:-10px 0 18px;">'
+      +(dur>0?('完整时长 '+fmtDur(dur)+'（直链支持 Range，可拖动播放；播放器刻度以实际音频为准）'):'直链支持 Range，可拖动播放')
+      +'</div>';
     h+='<div class="links">';
-    ok.forEach(function(u){
+    good.forEach(function(u){
       h+='<div class="link"><span class="lvl">'+esc(u.m.label)+' · '+esc(u.m.format)+'</span>';
       h+='<span class="sz">'+esc(u.m.size||'')+(u.d.bitrate?(' · '+u.d.bitrate+' kbps'):'')+'</span>';
       h+='<a class="dl" target="_blank" rel="noopener" href="'+esc(u.d.url)+'">下载</a>';
       h+='</div>';
     });
     h+='</div>';
-  }else{
+  }
+  bad.forEach(function(b){
+    h+='<div class="warn">⚠ '+esc(b.u.m.label)+'：'+esc(b.issue)+'，已排除。'
+      +'<a class="dl alt" target="_blank" rel="noopener" href="'+esc(b.u.d.url)+'" style="margin-left:8px;">仍要打开</a></div>';
+  });
+  if(!good.length && !bad.length){
     h+='<div class="err">该歌曲的所有音质档位都未能取到直链。'+
        (urls.length?('首个错误：'+esc(urls[0].err||'')):'')+'</div>';
   }

@@ -161,14 +161,15 @@
     <div class="status"><span class="dot"></span>上游仍在运行（2026-12-03 复测通过）</div>
     <h2>平台状态</h2>
     <p class="sub">
-      该平台<b>并未下线</b>，三个接口均实测可用。此前判定「已下线」是因为请求方式用错：
+      该平台<b>并未下线</b>，接口实测可用。此前判定「已下线」是因为请求方式用错：
       它的接口只接受 <code>POST</code>，用 GET 调会返回「搜索关键词不能为空」。
-      本地已把它封装成可用的解析模块：
+      上游前端已升级到 <code>index-mm-uc-v4.js?v=5</code>，下拉四项对应的真实参数如下：
     </p>
     <ul>
-      <li>搜索 <code>act=search</code>：POST <code>platform</code> / <code>keyword</code> / <code>page</code> / <code>size</code></li>
-      <li>取直链 <code>act=getUrl</code>：POST <code>songid</code> / <code>format</code> / <code>bitrate</code> / <code>time</code> / <code>sign</code></li>
-      <li>取歌词 <code>act=getLyric</code>：POST <code>songid</code> / <code>time</code> / <code>sign</code></li>
+      <li><b>A</b>：<code>platform=myhkw&type=kw</code>（酷我资源，后续接口 <code>platform=myhkw</code>，<code>songid</code> 传 <code>media_id</code>）</li>
+      <li><b>B</b>：<code>platform=myhkw&type=wy</code>（网易云资源，后续接口同上）</li>
+      <li><b>K</b>：<code>platform=kuwo</code>（酷我无损，含 FLAC 三档）</li>
+      <li><b>夸克</b>：<code>platform=quark</code>（点下载走 <code>act=getShare</code> 拿 <code>pan.quark.cn</code> 网盘分享）</li>
     </ul>
     <a class="enter" href="/flac/index.html">
       打开 Hi 无损解析模块
@@ -181,10 +182,12 @@
     <p class="sub">不经过本地代理，直接把表单 POST 到上游，用于验证接口本身是否在线。</p>
     <form action="https://flac.music.hi.cn/ajax.php?act=search" method="post" target="_blank">
       <input type="hidden" name="act" value="search">
-      <label for="platform">平台</label>
-      <input type="text" id="platform" name="platform" value="kuwo">
+      <label for="platform">平台（A / B / K / 夸克）</label>
+      <input type="text" id="platform" name="platform" value="myhkw">
+      <label for="type">type（仅 A 填 kw、B 填 wy，其余留空）</label>
+      <input type="text" id="type" name="type" value="kw">
       <label for="keyword">关键词</label>
-      <input type="text" id="keyword" name="keyword" value="芒种">
+      <input type="text" id="keyword" name="keyword" value="杨花落尽子规啼">
       <label for="page">页码 / 每页条数</label>
       <input type="text" id="page" name="page" value="1">
       <input type="text" name="size" value="5" style="margin-top:8px;">
@@ -194,8 +197,9 @@
 
   <section class="card">
     <div class="notice">
-      <b>易踩的坑：</b>取直链和取歌词都<b>必须</b>带上搜索结果里的 <code>time</code> 与 <code>sign</code>，
-      否则上游返回「请求已过期」；签名由平台签发，本地无法自行计算，只能原样回传。<br>
+      <b>易踩的坑：</b>取直链、取歌词、取夸克分享都<b>必须</b>带上搜索结果里的 <code>time</code> 与 <code>sign</code>，
+      否则上游返回「请求已过期」（实为缺参数）；签名由平台签发，本地无法自行计算，只能原样回传。<br>
+      A/B 的 <code>songid</code> 必须用 <code>media_id</code>（形如 <code>myhkw:kw:155391604</code>），传纯 id 报「参数校验失败」。<br>
       另外上游响应带 gzip 压缩、且<b>不返回 CORS 头</b>，浏览器不能直连，必须经服务端中转。
     </div>
   </section>

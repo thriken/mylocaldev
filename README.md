@@ -10,7 +10,7 @@
 | 5sing 直链解析 | [5sing/index.html](5sing/index.html) | 歌名 → 整首音频直链。详见 [5sing/README.md](5sing/README.md) |
 | Referer 工具集 | [referer/index.html](referer/index.html) | 伪造 Referer 头绕过防盗链下载。详见 [referer/README.md](referer/README.md) |
 | 网易云解析 | [wy/index.html](wy/index.html) | 单曲 ID → 歌曲信息 / 歌词 / 在线播放 / 直链下载。详见 [wy/README.md](wy/README.md) |
-| Hi 无损解析 | [flac/index.html](flac/index.html) | 第三方平台 flac.music.hi.cn 代理：搜索 / FLAC 直链 / 歌词。详见 [flac/README.md](flac/README.md) |
+| Hi 无损解析 | [flac/index.html](flac/index.html) | 第三方平台 flac.music.hi.cn 代理：A / B / K / 夸克 四平台搜索、直链、歌词、网盘分享。详见 [flac/README.md](flac/README.md) |
 | 抓包备忘 | [flac.music.hi.cn.html](flac.music.hi.cn.html) | 原始接口记录与直连测试表单（下方「简介」即该平台的完整抓包文档） |
 
 ## 简介
@@ -648,16 +648,19 @@ response:
 
 ![信息截图](jietu1.png)
 
-### 实测要点（2026-12 复测，平台仍在运行）
+### 实测要点（2026-12 复测，平台仍在运行，前端已升级到 `index-mm-uc-v4.js?v=5`）
 
 | 事项 | 结论 |
 |------|------|
 | 请求方法 | **必须 POST**。GET 一律返回 `{"code":-1,"msg":"搜索关键词不能为空"}`（GET 读不到请求体，与 keyword 是否为空无关） |
-| 签名 | 搜索结果每条都带 `time` + `sign`，**取直链 / 取歌词必须原样带回**，否则返回 `{"code":-3,"msg":"请求已过期"}` |
+| 平台通道 | 上游下拉四项：**A**=`platform=myhkw&type=kw`、 **B**=`platform=myhkw&type=wy`、 **K**=`platform=kuwo`、 **夸克**=`platform=quark`；`type` 只在 `act=search` 传，后续接口 A/B 用 `platform=myhkw` |
+| A/B 的 songid | 搜索结果带 `media_id`（形如 `myhkw:kw:155391604`），`getUrl` / `getLyric` 必须传它，传纯 `id` 报 `{"code":-2,"msg":"参数校验失败"}` |
+| 夸克通道 | 无音频直链与歌词；点下载走 `act=getShare`（`platform=quark&songid=&time=&sign=&code=`），返回 `pan.quark.cn/s/...` 分享链接 |
+| 签名 | 搜索结果每条都带 `time` + `sign`，**取直链 / 取歌词 / 取分享必须原样带回**，否则返回 `{"code":-3,"msg":"请求已过期"}`（实为缺参数） |
 | 压缩 | 响应带 `Content-Encoding: gzip`，服务端中转需 `CURLOPT_ENCODING=''` 让 curl 自动解压 |
 | 跨域 | 上游**不返回任何 CORS 头**，浏览器不能直连，必须经本站 PHP 代理中转 |
-| 平台通道 | `platform=kuwo` 可用；`platform=wyy` 当前上游无数据（返回 total 0 或 `接口请求失败`） |
-| 条数 | 上游返回条数**不固定**，通常少于请求的 `size`：同一 `size=20` 实测返回过 15 条与 20 条，`size=1` 返回空列表，`size≥30` 封顶 15 条 |
+| 条数 | 上游返回条数**不固定**，通常少于请求的 `size`：`size=1` 返回空列表，`size=20` 实测返回过 15 与 20 条 |
+| 偶发串歌 | K 平台请求 flac/2000 偶发返回另一首 12 秒 mp3（`songid` 不符），本地前端按 `songid` + `duration` 校验并排除 |
 
 对应的本地封装见 [flac/README.md](flac/README.md)，页面入口 [flac/index.html](flac/index.html)。
 
